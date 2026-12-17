@@ -1,0 +1,118 @@
+# Copyright (C) 2026 AmphiBee
+# This file is distributed under the MIT.
+msgid ""
+msgstr ""
+"Project-Id-Version: Pollora OAuth Server 0.1.0\n"
+"Report-Msgid-Bugs-To: https://amphibee.fr\n"
+"POT-Creation-Date: 2026-12-17T16:10:59+01:00\n"
+"PO-Revision-Date: 2026-08-27 12:00+0000\n"
+"Last-Translator: AmphiBee\n"
+"Language-Team: AmphiBee\n"
+"Language: nl_NL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: amphibee-mcp-connector\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "An access token issued by this site only works with the endpoint it was issued for."
+msgstr "Een toegangstoken van deze site werkt alleen met het eindpunt waarvoor het is uitgegeven."
+
+msgid "Authorise access"
+msgstr "Toegang autoriseren"
+
+#. translators: 1: client application name, 2: site name.
+#, php-format
+msgid "%1$s is asking to connect to %2$s on your behalf. It will be able to:"
+msgstr "%1$s vraagt namens u verbinding te maken met %2$s. De toepassing kan dan:"
+
+#. translators: 1: user display name, 2: user login.
+#, php-format
+msgid "Acting as %1$s (%2$s). Everything it does will be recorded as done by you."
+msgstr "Handelend als %1$s (%2$s). Alles wat ze doet wordt vastgelegd als door u gedaan."
+
+msgid "Allow access"
+msgstr "Toegang toestaan"
+
+msgid "Cancel"
+msgstr "Annuleren"
+
+#. translators: %s: the redirect URI the authorization code will be sent to.
+#, php-format
+msgid "You will be returned to %s."
+msgstr "U wordt teruggebracht naar %s."
+
+#. translators: %s: site name.
+#, php-format
+msgid "Back to %s"
+msgstr "Terug naar %s"
+
+msgid "Unknown application"
+msgstr "Onbekende toepassing"
+
+msgid "The application that sent you here is not registered on this site. Nothing has been granted."
+msgstr "De toepassing die u hierheen heeft gestuurd is op deze site niet geregistreerd. Er is niets verleend."
+
+msgid "Invalid redirect address"
+msgstr "Ongeldig redirect-adres"
+
+msgid "The address the application asked to be returned to is not one it registered. Nothing has been granted."
+msgstr "Het adres waarnaar de toepassing terug wilde is niet een van de adressen die ze geregistreerd heeft. Er is niets verleend."
+
+msgid "Expired request"
+msgstr "Verlopen verzoek"
+
+msgid "This authorisation request has expired or was not started here. Return to the application and try connecting again."
+msgstr "Dit autorisatieverzoek is verlopen of is hier niet begonnen. Ga terug naar de toepassing en probeer opnieuw verbinding te maken."
+
+msgid "This site does not accept self-registration. An administrator must create the client."
+msgstr "Deze site accepteert geen zelfregistratie. Een beheerder moet de client aanmaken."
+
+msgid "Too many registrations from this address. Try again later."
+msgstr "Te veel registraties vanaf dit adres. Probeer het later opnieuw."
+
+msgid "At least one valid https redirect URI is required."
+msgstr "Er is minstens één geldige https-redirect-URI vereist."
+
+msgid "This site cannot register more clients right now. Try again later, or ask an administrator to create one."
+msgstr "Deze site kan op dit moment geen extra clients registreren. Probeer het later opnieuw, of vraag een beheerder er een aan te maken."
+
+msgid "Unnamed client"
+msgstr "Naamloze client"
+
+msgid "Supported grant types are authorization_code and refresh_token."
+msgstr "De ondersteunde grant-types zijn authorization_code en refresh_token."
+
+msgid "The authorization code is unknown, expired, already used, or was issued to a different client."
+msgstr "De autorisatiecode is onbekend, verlopen, al gebruikt, of is voor een andere client uitgegeven."
+
+msgid "The authorization code was issued to a different client."
+msgstr "De autorisatiecode is aan een andere client uitgegeven."
+
+msgid "The redirect URI does not match the one used to obtain this code."
+msgstr "De redirect-URI komt niet overeen met die waarmee deze code is verkregen."
+
+msgid "The PKCE code verifier does not match the challenge."
+msgstr "De PKCE-code-verifier komt niet overeen met de challenge."
+
+msgid "The refresh token is unknown, expired, already used, or was issued to a different client."
+msgstr "Het refreshtoken is onbekend, verlopen, al gebruikt, of is voor een andere client uitgegeven."
+
+msgid "The refresh token was issued to a different client."
+msgstr "Het refreshtoken is aan een andere client uitgegeven."
+
+msgid "The user this grant belongs to no longer has permission to use this connector."
+msgstr "De gebruiker aan wie deze toekenning toebehoort mag deze connector niet meer gebruiken."
+
+msgid "The authorization could not be completed. Authorize the application again."
+msgstr "De autorisatie kon niet worden voltooid. Autoriseer de applicatie opnieuw."
+
+msgid "Client authentication failed."
+msgstr "De authenticatie van de client is mislukt."
+
+msgid "Read your posts, pages, media and site settings."
+msgstr "Uw berichten, pagina's, media en site-instellingen lezen."
+
+msgid "Create, change and delete your posts, pages, media and menus."
+msgstr "Uw berichten, pagina's, media en menu's aanmaken, wijzigen en verwijderen."

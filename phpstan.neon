@@ -1,0 +1,9 @@
+includes:
+    - vendor/pollora/harness/presets/phpstan/base.neon
+
+parameters:
+    level: 8
+    paths:
+        - src
+    # A hook can delete or change a post between two calls: the second read is checked again.
+    rememberPossiblyImpureFunctionValues: false

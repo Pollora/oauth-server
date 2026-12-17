@@ -1,0 +1,118 @@
+# Copyright (C) 2026 AmphiBee
+# This file is distributed under the MIT.
+msgid ""
+msgstr ""
+"Project-Id-Version: Pollora OAuth Server 0.1.0\n"
+"Report-Msgid-Bugs-To: https://amphibee.fr\n"
+"POT-Creation-Date: 2026-12-17T16:10:59+01:00\n"
+"PO-Revision-Date: 2026-08-27 12:00+0000\n"
+"Last-Translator: AmphiBee\n"
+"Language-Team: AmphiBee\n"
+"Language: es_ES\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: amphibee-mcp-connector\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "An access token issued by this site only works with the endpoint it was issued for."
+msgstr "Un token de acceso emitido por este sitio solo funciona con el endpoint para el que se emitió."
+
+msgid "Authorise access"
+msgstr "Autorizar el acceso"
+
+#. translators: 1: client application name, 2: site name.
+#, php-format
+msgid "%1$s is asking to connect to %2$s on your behalf. It will be able to:"
+msgstr "%1$s pide conectarse a %2$s en su nombre. Podrá:"
+
+#. translators: 1: user display name, 2: user login.
+#, php-format
+msgid "Acting as %1$s (%2$s). Everything it does will be recorded as done by you."
+msgstr "Actuando como %1$s (%2$s). Todo lo que haga quedará registrado como hecho por usted."
+
+msgid "Allow access"
+msgstr "Permitir el acceso"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+#. translators: %s: the redirect URI the authorization code will be sent to.
+#, php-format
+msgid "You will be returned to %s."
+msgstr "Se le devolverá a %s."
+
+#. translators: %s: site name.
+#, php-format
+msgid "Back to %s"
+msgstr "Volver a %s"
+
+msgid "Unknown application"
+msgstr "Aplicación desconocida"
+
+msgid "The application that sent you here is not registered on this site. Nothing has been granted."
+msgstr "La aplicación que le ha enviado aquí no está registrada en este sitio. No se ha concedido nada."
+
+msgid "Invalid redirect address"
+msgstr "Dirección de redirección no válida"
+
+msgid "The address the application asked to be returned to is not one it registered. Nothing has been granted."
+msgstr "La dirección a la que la aplicación pidió volver no es una de las que registró. No se ha concedido nada."
+
+msgid "Expired request"
+msgstr "Solicitud caducada"
+
+msgid "This authorisation request has expired or was not started here. Return to the application and try connecting again."
+msgstr "Esta solicitud de autorización ha caducado o no se inició aquí. Vuelva a la aplicación e intente conectarse de nuevo."
+
+msgid "This site does not accept self-registration. An administrator must create the client."
+msgstr "Este sitio no acepta el autorregistro. Un administrador debe crear el cliente."
+
+msgid "Too many registrations from this address. Try again later."
+msgstr "Demasiados registros desde esta dirección. Inténtelo de nuevo más tarde."
+
+msgid "At least one valid https redirect URI is required."
+msgstr "Se requiere al menos una URI de redirección https válida."
+
+msgid "This site cannot register more clients right now. Try again later, or ask an administrator to create one."
+msgstr "Este sitio no puede registrar más clientes en este momento. Inténtelo de nuevo más tarde o pida a un administrador que cree uno."
+
+msgid "Unnamed client"
+msgstr "Cliente sin nombre"
+
+msgid "Supported grant types are authorization_code and refresh_token."
+msgstr "Los tipos de concesión admitidos son authorization_code y refresh_token."
+
+msgid "The authorization code is unknown, expired, already used, or was issued to a different client."
+msgstr "El código de autorización es desconocido, ha caducado, ya se ha usado o se emitió para otro cliente."
+
+msgid "The authorization code was issued to a different client."
+msgstr "El código de autorización se emitió para otro cliente."
+
+msgid "The redirect URI does not match the one used to obtain this code."
+msgstr "La URI de redirección no coincide con la usada para obtener este código."
+
+msgid "The PKCE code verifier does not match the challenge."
+msgstr "El verificador de código PKCE no coincide con el desafío."
+
+msgid "The refresh token is unknown, expired, already used, or was issued to a different client."
+msgstr "El token de refresco es desconocido, ha caducado, ya se ha usado o se emitió para otro cliente."
+
+msgid "The refresh token was issued to a different client."
+msgstr "El token de refresco se emitió para otro cliente."
+
+msgid "The user this grant belongs to no longer has permission to use this connector."
+msgstr "El usuario al que pertenece esta concesión ya no tiene permiso para usar este conector."
+
+msgid "The authorization could not be completed. Authorize the application again."
+msgstr "No se ha podido completar la autorización. Vuelva a autorizar la aplicación."
+
+msgid "Client authentication failed."
+msgstr "La autenticación del cliente ha fallado."
+
+msgid "Read your posts, pages, media and site settings."
+msgstr "Leer sus entradas, páginas, medios y ajustes del sitio."
+
+msgid "Create, change and delete your posts, pages, media and menus."
+msgstr "Crear, cambiar y borrar sus entradas, páginas, medios y menús."

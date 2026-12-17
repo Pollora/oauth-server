@@ -1,0 +1,39 @@
+{
+    "name": "pollora/oauth-server",
+    "description": "An OAuth 2.1 authorization server for WordPress: dynamic client registration, authorization code with PKCE, refresh token rotation, bearer authentication",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["wordpress", "oauth", "oauth2", "pkce", "mcp", "authorization-server"],
+    "authors": [{"name": "Amphibee", "email": "contact@amphibee.fr"}],
+    "require": {
+        "php": "^8.3"
+    },
+    "require-dev": {
+        "antecedent/patchwork": "^2.2.6",
+        "brain/monkey": "^2.6",
+        "laravel/pint": "^1.22",
+        "mockery/mockery": "^1.6",
+        "pestphp/pest": "^3.8",
+        "phpstan/phpstan": "^2.1",
+        "pollora/harness": "^0.1.53",
+        "szepeviktor/phpstan-wordpress": "^2.0"
+    },
+    "autoload": {
+        "psr-4": {"Pollora\\OAuthServer\\": "src/"},
+        "files": ["bootstrap.php"]
+    },
+    "autoload-dev": {
+        "psr-4": {"Pollora\\OAuthServer\\Tests\\": "tests/"}
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {"pestphp/pest-plugin": true, "phpstan/extension-installer": true}
+    },
+    "scripts": {
+        "test": "pest",
+        "qa": "@php vendor/bin/pollora-qa check",
+        "qa:fast": "@php vendor/bin/pollora-qa check --fast"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

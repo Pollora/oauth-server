@@ -1,0 +1,14 @@
+/.claude export-ignore
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.harness.json export-ignore
+/AGENTS.md export-ignore
+/api-surface.json export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml.dist export-ignore
+/pint.json export-ignore
+/rector.php export-ignore
+/tests export-ignore
+# Pollora harness (QA-06): development files stay out of the archive Composer downloads
+/composer-dependency-analyser.php export-ignore

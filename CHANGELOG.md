@@ -1,0 +1,10 @@
+# Changelog
+
+## [0.1.0]
+
+First release: the OAuth 2.1 server of MCP Connector, as a library.
+
+- Authorization code flow with mandatory PKCE (S256), refresh token rotation with replay detection, token revocation (RFC 7009), dynamic client registration (RFC 7591) with a rate limit and a cap, discovery documents (RFC 8414, RFC 9728).
+- Bearer authentication on `determine_current_user`, limited to the routes the host lists.
+- `Configuration` carries what the host decides (REST namespace, protected resource, capability, whether registration is open); `Names` carries the names of the options, transients, cron hook, nonce action and filters. A host that already ran this server passes the names it always used, so the clients, tokens and schedule of an existing site carry over.
+- Version arbitration between several copies of the package on one site (`bootstrap.php`).

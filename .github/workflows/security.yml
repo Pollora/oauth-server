@@ -1,0 +1,154 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, so a newly published advisory against a dependency surfaces even
+    # when nobody has pushed. Monday 06:23 UTC — off the hour to avoid the
+    # scheduling stampede GitHub warns about, and off the sibling packages' slots.
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Known vulnerabilities in the dependency tree: this catches advisories
+  # published after the lock file was written. (roave/security-advisories is
+  # gone: it also flags the PHP version pinned in config.platform, which broke
+  # every resolution without a lock file. The harness runs composer audit too.)
+  # ---------------------------------------------------------------------------
+  dependencies:
+    name: Dependency advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+
+      # A library does not commit its lock file: audit what a fresh install resolves today.
+      - name: Resolve the dependencies
+        run: composer update --no-interaction --no-progress --no-scripts
+
+      - name: Audit them
+        run: composer audit --abandoned=report
+
+  # ---------------------------------------------------------------------------
+  # Invariants specific to being an OAuth provider. A linter models none of
+  # these, and each one is a way the server would stop being trustworthy without
+  # anything looking broken.
+  # ---------------------------------------------------------------------------
+  oauth-invariants:
+    name: OAuth invariants
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: PKCE must stay mandatory and S256-only
+        run: |
+          # `plain` is neither advertised in the server metadata nor accepted at
+          # the token endpoint. A future refactor that reintroduces it would be
+          # spec-compliant and a downgrade.
+          #
+          if grep -rn "'plain'" src/; then
+            echo '::error::a plain PKCE method appears in src/'
+            exit 1
+          fi
+
+          grep -q "'S256'" src/Pkce.php || {
+            echo '::error::src/Pkce.php no longer names S256'
+            exit 1
+          }
+
+          echo 'PKCE is S256-only.'
+
+      - name: Nothing sensitive may be stored in the clear
+        run: |
+          # Client secrets are password hashes; tokens and authorization codes
+          # are SHA-256 digests. A repository that stopped hashing would still
+          # work perfectly, and a database dump would then confer the ability to
+          # act as any connected client.
+          failed=0
+
+          for pair in \
+            'src/TokenRepository.php:hash(' \
+            'src/AuthorizationCodeRepository.php:hash(' \
+            'src/ClientRepository.php:wp_hash_password'
+          do
+            file="${pair%%:*}"
+            needle="${pair#*:}"
+
+            if ! grep -qF "$needle" "$file"; then
+              echo "::error file=${file}::no longer calls ${needle} — is something being stored in the clear?"
+              failed=1
+            fi
+          done
+
+          exit $failed
+
+  # ---------------------------------------------------------------------------
+  # Pattern-based scanning for the things a linter does not model: injection
+  # sinks, dangerous deserialisation, hard-coded secrets.
+  #
+  # Scoped to what actually reaches a site. vendor/ is a generated autoloader,
+  # tests/ never runs inside WordPress.
+  # ---------------------------------------------------------------------------
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Scan
+        run: >
+          semgrep scan
+          --config=p/php
+          --config=p/security-audit
+          --config=p/secrets
+          --error
+          --skip-unknown-extensions
+          --exclude=vendor
+          --exclude=tests
+
+  # ---------------------------------------------------------------------------
+  # Third-party actions are code running with access to the repository. Pinning
+  # is checked so a compromised tag cannot silently change what CI executes.
+  # ---------------------------------------------------------------------------
+  workflow-hygiene:
+    name: Workflow hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Every workflow must declare a permissions block
+        run: |
+          missing=0
+          for file in .github/workflows/*.yml; do
+            if ! grep -q '^permissions:' "$file"; then
+              echo "::error file=$file::no top-level permissions block; defaults to write access"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: No action may be used without a version
+        run: |
+          if grep -rnE 'uses: +[^ ]+@(main|master) *$' .github/workflows/; then
+            echo '::error::an action is pinned to a moving branch'
+            exit 1
+          fi
+          echo 'All actions are pinned to a tag.'
