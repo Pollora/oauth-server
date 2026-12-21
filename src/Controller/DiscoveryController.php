@@ -75,6 +75,10 @@ final class DiscoveryController
             'scopes_supported' => Scope::supported(),
         ];
 
+        if (($this->config->clientDocumentsOpen)()) {
+            $metadata['client_id_metadata_document_supported'] = true;
+        }
+
         // Only advertised when open: a client that reads this field and finds an
         // endpoint will use it, and will report a bare 403 as a broken server
         // rather than as a deliberate policy.

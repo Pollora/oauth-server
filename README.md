@@ -6,7 +6,8 @@ It is the server that [MCP Connector](https://github.com/Pollora/McpConnector) u
 
 - Authorization code flow with **mandatory PKCE (S256)**; `plain` is neither advertised nor accepted.
 - **Refresh token rotation** with replay detection: reusing a spent refresh token revokes the whole family.
-- Token revocation (RFC 7009), **dynamic client registration** (RFC 7591) with a rate limit and a cap, discovery documents (RFC 8414 and RFC 9728).
+- **Client metadata documents** (CIMD): a client identifies itself with an https URL, as the MCP specification of 2026-07-28 recommends. Nothing to register.
+- Token revocation (RFC 7009), **dynamic client registration** (RFC 7591) with a rate limit and a cap for older clients, discovery documents (RFC 8414 and RFC 9728).
 - Bearer authentication on `determine_current_user`. A token alone reaches only the REST routes you list.
 - Client secrets are stored as password hashes, tokens and codes as SHA-256 digests.
 
@@ -60,7 +61,27 @@ Scope::currentAllowsWrite(); // true for a session, or for a token granted `writ
 new Configuration(..., names: new Names(clientsOption: 'my_plugin_oauth_clients', /* ... */));
 ```
 
-The filters are `maxClientsFilter` (cap on self-registered clients, default 100) and `rateLimitFilter` (`['limit' => 20, 'window' => 3600]`).
+The filters are `maxClientsFilter` (cap on self-registered clients, default 100), `rateLimitFilter` (`['limit' => 20, 'window' => 3600]`) and `clientHostFilter` (see below).
+
+### Clients that identify themselves with a URL
+
+A client may use the https URL of its [metadata document](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00) as its `client_id`. The server reads the document when a signed-in user is asked to approve the client, and shows on the consent screen the host that serves it. Once approved, the client is listed with the others and removed the same way.
+
+This follows `registrationOpen` by default. To set it apart, for instance to close registration, which the specification deprecates, and keep metadata documents:
+
+```php
+new Configuration(..., registrationOpen: fn () => false, clientDocumentsOpen: fn () => true);
+```
+
+`clientHostFilter` decides which hosts are accepted. To allow a list:
+
+```php
+add_filter('pollora_oauth_client_host_allowed', fn (bool $allowed, string $host): bool => in_array($host, ['claude.ai'], true), 10, 2);
+```
+
+Closing the option or refusing a host stops new approvals. A client already approved keeps its access until an administrator removes it.
+
+Only public clients are supported (`token_endpoint_auth_method: none`). The document is at most 5 KB, served as JSON with status 200 and no redirect, from a public domain name that has an IPv4 address.
 
 ### Administering clients
 

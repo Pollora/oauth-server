@@ -116,3 +116,23 @@ msgstr "Leggere i vostri articoli, le vostre pagine, i vostri media e le imposta
 
 msgid "Create, change and delete your posts, pages, media and menus."
 msgstr "Creare, modificare ed eliminare i vostri articoli, le vostre pagine, i vostri media e i vostri menu."
+
+msgid "Not allowed"
+msgstr "Non consentito"
+
+msgid "Your account does not have permission to connect applications to this site. Nothing has been granted."
+msgstr "Il suo account non è autorizzato a collegare applicazioni a questo sito. Non è stato concesso nulla."
+
+msgid "Unverified application"
+msgstr "Applicazione non verificata"
+
+msgid "This site could not verify the application that sent you here from the address it gave. Nothing has been granted."
+msgstr "Questo sito non ha potuto verificare l'applicazione che l'ha inviata qui a partire dall'indirizzo fornito. Non è stato concesso nulla."
+
+#. translators: %s: host name of the site that describes the application.
+#, php-format
+msgid "This application is described by %s."
+msgstr "Questa applicazione è descritta da %s."
+
+msgid "It runs on your computer, so its identity cannot be proved. Continue only if you have just started this connection yourself."
+msgstr "È in esecuzione sul suo computer, quindi la sua identità non può essere dimostrata. Continui solo se ha appena avviato personalmente questa connessione."
