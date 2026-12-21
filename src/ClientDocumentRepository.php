@@ -157,6 +157,12 @@ final class ClientDocumentRepository
      */
     private function fetch(string $url, string $host, int $port): array
     {
+        // A plugin that bundles this package runs where Composer checked nothing. WordPress would fall
+        // back on PHP streams, which cannot be told where to connect.
+        if (! extension_loaded('curl')) {
+            throw new InvalidClientDocumentException('The cURL extension is needed to fetch a document safely.');
+        }
+
         $addresses = $this->publicAddresses($host);
 
         // Connect to the addresses just checked. Left to itself, the HTTP client would resolve the

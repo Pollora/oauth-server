@@ -26,7 +26,7 @@ This package is an authorisation server. **A client acting within the permission
 - PKCE S256 is mandatory; `plain` is neither advertised nor accepted.
 - The consent screen is a form with a nonce: registration is open by design, so a client identifier costs one unauthenticated request.
 - Redirect URIs match exactly. The one exception is the port of a loopback address, for a client described by a metadata document (RFC 8252 section 7.3). Query arguments of a redirect are encoded explicitly.
-- A client metadata document is fetched only for a signed-in user who may approve clients, never at the token endpoint. The host must resolve to public addresses only, the connection goes to those very addresses, redirects are not followed, and size and time are bounded. The pinning needs the cURL transport, which WordPress uses whenever the extension is present.
+- A client metadata document is fetched only for a signed-in user who may approve clients, never at the token endpoint. The host must resolve to public addresses only, the connection goes to those very addresses, redirects are not followed, and size and time are bounded. Without the cURL extension, which this pinning needs, nothing is fetched.
 - The consent screen shows the host that serves the document, and warns when the client runs on the user's own computer.
 - Authorization codes are deleted before they are validated: a failed PKCE attempt still spends the code.
 - The capability is checked again at each token exchange and refresh.
