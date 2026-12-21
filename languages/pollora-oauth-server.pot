@@ -144,3 +144,29 @@ msgstr ""
 #: src/Scope.php:139
 msgid "Create, change and delete your posts, pages, media and menus."
 msgstr ""
+
+#: src/Controller/AuthorizationController.php:213
+msgid "Not allowed"
+msgstr ""
+
+#: src/Controller/AuthorizationController.php:214
+msgid "Your account does not have permission to connect applications to this site. Nothing has been granted."
+msgstr ""
+
+#: src/Controller/AuthorizationController.php:224
+msgid "Unverified application"
+msgstr ""
+
+#: src/Controller/AuthorizationController.php:225
+msgid "This site could not verify the application that sent you here from the address it gave. Nothing has been granted."
+msgstr ""
+
+#. translators: %s: host name of the site that describes the application.
+#: src/ConsentScreen.php:160
+#, php-format
+msgid "This application is described by %s."
+msgstr ""
+
+#: src/ConsentScreen.php:168
+msgid "It runs on your computer, so its identity cannot be proved. Continue only if you have just started this connection yourself."
+msgstr ""
