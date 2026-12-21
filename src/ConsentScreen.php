@@ -58,7 +58,7 @@ final class ConsentScreen
                 <h1>%1$s</h1>
                 <p class="oauth-lede">%2$s</p>
                 <ul class="oauth-scopes">%3$s</ul>
-                <p class="oauth-identity">%4$s</p>
+                <p class="oauth-identity">%4$s</p>%11$s
                 <form method="post" action="%5$s">
                     %6$s
                     %7$s
@@ -93,6 +93,7 @@ final class ConsentScreen
                 esc_html__('You will be returned to %s.', 'pollora-oauth-server'),
                 '<code>'.esc_html($params['redirect_uri'] ?? '').'</code>',
             ),
+            $this->origin($client, $params['redirect_uri'] ?? ''),
         );
 
         return HttpResponse::html($this->document(__('Authorise access', 'pollora-oauth-server'), $body));
@@ -133,6 +134,42 @@ final class ConsentScreen
         );
 
         return HttpResponse::html($this->document($title, $body), $status);
+    }
+
+    /**
+     * Say which site vouches for a client described by a metadata document.
+     *
+     * The client chose its own name; the host is the only part that was checked.
+     * When the code goes to this computer, even the host proves little: any
+     * program running here can use the public identifier of another.
+     *
+     * @param  Client  $client  Client asking for access.
+     * @param  string  $redirectUri  Where the authorization code will be sent.
+     * @return string Escaped markup, empty for a registered client.
+     */
+    private function origin(Client $client, string $redirectUri): string
+    {
+        if (! ClientDocumentRepository::handles($client->id)) {
+            return '';
+        }
+
+        $markup = sprintf(
+            '<p class="oauth-identity">%s</p>',
+            sprintf(
+                /* translators: %s: host name of the site that describes the application. */
+                esc_html__('This application is described by %s.', 'pollora-oauth-server'),
+                '<strong>'.esc_html((string) wp_parse_url($client->id, PHP_URL_HOST)).'</strong>',
+            ),
+        );
+
+        if (wp_parse_url($redirectUri, PHP_URL_SCHEME) === 'http') {
+            $markup .= sprintf(
+                '<p class="oauth-identity">%s</p>',
+                esc_html__('It runs on your computer, so its identity cannot be proved. Continue only if you have just started this connection yourself.', 'pollora-oauth-server'),
+            );
+        }
+
+        return $markup;
     }
 
     /**

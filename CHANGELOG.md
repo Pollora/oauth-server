@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- Clients may identify themselves with the URL of a metadata document (OAuth Client ID Metadata Documents), which the MCP specification of 2026-07-28 recommends over dynamic registration. Follows `registrationOpen` unless `Configuration::$clientDocumentsOpen` says otherwise; `Names::$clientHostFilter` decides on hosts.
+- The package now requires `ext-curl`, used to fetch those documents safely.
+- Dynamic client registration still works. The specification deprecates it.
+
 ## [0.1.0]
 
 First release: the OAuth 2.1 server of MCP Connector, as a library.
