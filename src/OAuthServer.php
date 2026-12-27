@@ -38,6 +38,8 @@ final class OAuthServer
 
     private readonly AuthorizationCodeRepository $codes;
 
+    private readonly ClientDocumentRepository $documents;
+
     /**
      * @param  Configuration  $config  What the host of the server decided.
      */
@@ -47,6 +49,7 @@ final class OAuthServer
         $this->tokens = new TokenRepository($config->names);
         $this->clients = new ClientRepository($config->names, tokens: $this->tokens);
         $this->codes = new AuthorizationCodeRepository($config->names);
+        $this->documents = new ClientDocumentRepository($config->names);
     }
 
     /**
@@ -290,6 +293,7 @@ final class OAuthServer
             $this->codes,
             new ConsentScreen($this->config->names, $this->endpoints),
             $this->endpoints,
+            $this->documents,
         );
     }
 

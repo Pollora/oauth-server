@@ -6,7 +6,8 @@
     "keywords": ["wordpress", "oauth", "oauth2", "pkce", "mcp", "authorization-server"],
     "authors": [{"name": "Amphibee", "email": "contact@amphibee.fr"}],
     "require": {
-        "php": "^8.3"
+        "php": "^8.3",
+        "ext-curl": "*"
     },
     "require-dev": {
         "antecedent/patchwork": "^2.2.6",

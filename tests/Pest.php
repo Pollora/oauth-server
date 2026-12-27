@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Brain\Monkey\Functions;
 use Closure;
 use Pollora\OAuthServer\Configuration;
 use Pollora\OAuthServer\Endpoints;
@@ -83,4 +84,33 @@ function oauthConfiguration(array $with = []): Configuration
 function oauthEndpoints(?Configuration $config = null): Endpoints
 {
     return new Endpoints($config ?? oauthConfiguration());
+}
+
+/**
+ * Replace the HTTP client with a function that receives the URL and the arguments.
+ *
+ * @param  Closure(string, array<string, mixed>): mixed  $answer
+ */
+function oauthStubHttp(Closure $answer): void
+{
+    Functions\when('wp_safe_remote_get')->alias($answer);
+    Functions\when('is_wp_error')->alias(static fn (mixed $thing): bool => $thing instanceof WP_Error);
+    Functions\when('wp_remote_retrieve_response_code')->alias(static fn (array $response): int => $response['response']['code']);
+    Functions\when('wp_remote_retrieve_body')->alias(static fn (array $response): string => $response['body']);
+    Functions\when('wp_remote_retrieve_header')->alias(static fn (array $response, string $name): string|array => $response['headers'][$name] ?? '');
+}
+
+/**
+ * What the HTTP client returns for a document.
+ *
+ * @param  string|list<string>  $cacheControl
+ * @return array{headers: array<string, string|list<string>>, body: string, response: array{code: int}}
+ */
+function oauthDocumentResponse(string $body, int $status = 200, string $type = 'application/json', string|array $cacheControl = ''): array
+{
+    return [
+        'headers' => ['content-type' => $type, 'cache-control' => $cacheControl],
+        'body' => $body,
+        'response' => ['code' => $status],
+    ];
 }

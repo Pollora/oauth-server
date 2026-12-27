@@ -6,7 +6,7 @@ namespace Pollora\OAuthServer;
 
 /**
  * The names under which the server stores and announces things on a site: options, transients,
- * the cron hook, the nonce action, the two filters.
+ * the cron hook, the nonce action, the filters.
  *
  * The defaults suit a site that gets the server for the first time. A plugin that already ran its own
  * server passes the names it has always used, so that the clients, tokens and schedule of an
@@ -25,6 +25,8 @@ final readonly class Names
      * @param  non-empty-string  $nonceAction  Action of the consent screen's nonce.
      * @param  non-empty-string  $maxClientsFilter  Filter on the number of self-registered clients.
      * @param  non-empty-string  $rateLimitFilter  Filter on the registration rate limit.
+     * @param  non-empty-string  $documentPrefix  Prefix of the transients holding the client metadata documents.
+     * @param  non-empty-string  $clientHostFilter  Filter on whether clients described by a document on a given host are accepted.
      */
     public function __construct(
         public string $clientsOption = 'pollora_oauth_clients',
@@ -37,6 +39,8 @@ final readonly class Names
         public string $nonceAction = 'pollora_oauth_authorize',
         public string $maxClientsFilter = 'pollora_oauth_max_registered_clients',
         public string $rateLimitFilter = 'pollora_oauth_registration_rate_limit',
+        public string $documentPrefix = 'pollora_oauth_client_doc_',
+        public string $clientHostFilter = 'pollora_oauth_client_host_allowed',
     ) {
         foreach (get_object_vars($this) as $name => $value) {
             if ($value === '') {

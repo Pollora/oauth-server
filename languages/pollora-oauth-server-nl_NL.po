@@ -116,3 +116,23 @@ msgstr "Uw berichten, pagina's, media en site-instellingen lezen."
 
 msgid "Create, change and delete your posts, pages, media and menus."
 msgstr "Uw berichten, pagina's, media en menu's aanmaken, wijzigen en verwijderen."
+
+msgid "Not allowed"
+msgstr "Niet toegestaan"
+
+msgid "Your account does not have permission to connect applications to this site. Nothing has been granted."
+msgstr "Uw account heeft geen toestemming om applicaties met deze site te verbinden. Er is niets toegekend."
+
+msgid "Unverified application"
+msgstr "Niet-geverifieerde applicatie"
+
+msgid "This site could not verify the application that sent you here from the address it gave. Nothing has been granted."
+msgstr "Deze site kon de applicatie die u hierheen heeft gestuurd niet verifiëren via het opgegeven adres. Er is niets toegekend."
+
+#. translators: %s: host name of the site that describes the application.
+#, php-format
+msgid "This application is described by %s."
+msgstr "Deze applicatie wordt beschreven door %s."
+
+msgid "It runs on your computer, so its identity cannot be proved. Continue only if you have just started this connection yourself."
+msgstr "Deze draait op uw computer, dus de identiteit kan niet worden bewezen. Ga alleen verder als u deze verbinding zojuist zelf hebt gestart."

@@ -41,6 +41,41 @@ describe('redirect URI matching', function (): void {
     });
 });
 
+describe('the port of a loopback redirect URI (RFC 8252)', function (): void {
+    it('is free for a client described by a document', function (string $listed, string $presented): void {
+        $client = new Client('https://cli.example/client.json', '', 'CLI', [$listed], 'none', 1000, true);
+
+        expect($client->allowsRedirectUri($presented))->toBeTrue();
+    })->with([
+        'none listed' => ['http://localhost/callback', 'http://localhost:53124/callback'],
+        'another listed' => ['http://127.0.0.1:3000/callback', 'http://127.0.0.1:53124/callback'],
+        'none presented' => ['http://127.0.0.1:3000/callback', 'http://127.0.0.1/callback'],
+        'IPv6' => ['http://[::1]/callback', 'http://[::1]:53124/callback'],
+        'with a query' => ['http://localhost/callback?a=1', 'http://localhost:53124/callback?a=1'],
+        'without a path' => ['http://localhost', 'http://localhost:53124'],
+    ]);
+
+    it('is the only part that may differ', function (string $presented): void {
+        $client = new Client('https://cli.example/client.json', '', 'CLI', ['http://localhost/callback', 'https://cli.example/cb'], 'none', 1000, true);
+
+        expect($client->allowsRedirectUri($presented))->toBeFalse();
+    })->with([
+        'another path' => ['http://localhost:53124/other'],
+        'an added query' => ['http://localhost:53124/callback?x=1'],
+        'a fragment' => ['http://localhost:53124/callback#x'],
+        'another loopback name' => ['http://127.0.0.1:53124/callback'],
+        'https' => ['https://localhost:53124/callback'],
+        'a host hidden behind the port' => ['http://localhost:80@evil.example/callback'],
+        'a longer host' => ['http://localhost.evil.example/callback'],
+        'a line break' => ["http://localhost:53124/callback\n"],
+        'the port of a real host' => ['https://cli.example:8443/cb'],
+    ]);
+
+    it('stays exact for a registered client', function (): void {
+        expect(oauthClient(uris: ['http://localhost:3000/cb'])->allowsRedirectUri('http://localhost:3001/cb'))->toBeFalse();
+    });
+});
+
 describe('secret verification', function (): void {
     it('delegates a confidential client to wp_check_password', function (): void {
         Functions\expect('wp_check_password')->once()->with('s3cret', 'hash')->andReturn(true);

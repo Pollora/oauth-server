@@ -6,11 +6,13 @@ namespace Pollora\OAuthServer\Controller;
 
 use Pollora\OAuthServer\AuthorizationCodeRepository;
 use Pollora\OAuthServer\Client;
+use Pollora\OAuthServer\ClientDocumentRepository;
 use Pollora\OAuthServer\ClientRepository;
 use Pollora\OAuthServer\Configuration;
 use Pollora\OAuthServer\ConsentScreen;
 use Pollora\OAuthServer\Endpoints;
 use Pollora\OAuthServer\Http\HttpResponse;
+use Pollora\OAuthServer\InvalidClientDocumentException;
 use Pollora\OAuthServer\Pkce;
 use Pollora\OAuthServer\Scope;
 
@@ -50,6 +52,8 @@ final class AuthorizationController
      * @param  ClientRepository  $clients  Client store.
      * @param  AuthorizationCodeRepository  $codes  Authorization code store.
      * @param  ConsentScreen  $screen  Renderer for the pages shown to the user.
+     * @param  Endpoints  $endpoints  Where this server lives.
+     * @param  ClientDocumentRepository  $documents  The clients identified by a URL.
      */
     public function __construct(
         private readonly Configuration $config,
@@ -57,6 +61,7 @@ final class AuthorizationController
         private readonly AuthorizationCodeRepository $codes,
         private readonly ConsentScreen $screen,
         private readonly Endpoints $endpoints,
+        private readonly ClientDocumentRepository $documents = new ClientDocumentRepository,
     ) {}
 
     /**
@@ -81,7 +86,13 @@ final class AuthorizationController
 
         $params = $this->readParams($source);
 
-        $client = $this->clients->find($params['client_id']);
+        $client = ClientDocumentRepository::handles($params['client_id'])
+            ? $this->describedClient($params)
+            : $this->clients->find($params['client_id']);
+
+        if ($client instanceof HttpResponse) {
+            return $client;
+        }
 
         // Unverified client: nothing may be redirected anywhere.
         if (! $client instanceof Client) {
@@ -117,11 +128,7 @@ final class AuthorizationController
         }
 
         if (! is_user_logged_in()) {
-            // Back here afterwards, with every parameter intact — `scope` holds
-            // a space, so it has to be encoded on the way through as well.
-            return HttpResponse::redirect(
-                wp_login_url(self::withQuery($this->endpoints->authorize(), $params)),
-            );
+            return $this->login($params);
         }
 
         if (! current_user_can(($this->config->capability)())) {
@@ -159,6 +166,12 @@ final class AuthorizationController
             return $this->deny($params, 'access_denied', 'The user declined the request.');
         }
 
+        // The token endpoint knows only the clients of the register, and never
+        // fetches anything.
+        if (ClientDocumentRepository::handles($client->id) && ! $this->clients->remember($client)) {
+            return $this->deny($params, 'temporarily_unavailable', 'The request could not be recorded. Try again.');
+        }
+
         $code = $this->codes->issue(
             userId: get_current_user_id(),
             clientId: $client->id,
@@ -171,6 +184,63 @@ final class AuthorizationController
             'code' => $code,
             'state' => $params['state'],
         ]));
+    }
+
+    /**
+     * Find a client identified by the URL of its metadata document.
+     *
+     * The document is fetched only for a signed-in user who may approve it.
+     * Without that, anyone could use this site to send requests to addresses of
+     * their choosing. Nothing is redirected to the client from here: until its
+     * document is read, no address of its is known.
+     *
+     * @param  array<string, string>  $params  The authorization request parameters.
+     * @return Client|HttpResponse|null The client, the page or redirect to answer with
+     *                                  instead, or null when there is no such client.
+     */
+    private function describedClient(array $params): Client|HttpResponse|null
+    {
+        if (! ($this->config->clientDocumentsOpen)()) {
+            return null;
+        }
+
+        if (! is_user_logged_in()) {
+            return $this->login($params);
+        }
+
+        if (! current_user_can(($this->config->capability)())) {
+            return $this->screen->failure(
+                __('Not allowed', 'pollora-oauth-server'),
+                __('Your account does not have permission to connect applications to this site. Nothing has been granted.', 'pollora-oauth-server'),
+                403,
+            );
+        }
+
+        try {
+            return $this->documents->get($params['client_id']);
+        } catch (InvalidClientDocumentException) {
+            // The reason is not shown: it would tell what the server can reach.
+            return $this->screen->failure(
+                __('Unverified application', 'pollora-oauth-server'),
+                __('This site could not verify the application that sent you here from the address it gave. Nothing has been granted.', 'pollora-oauth-server'),
+            );
+        }
+    }
+
+    /**
+     * Send the user to sign in, and back here afterwards.
+     *
+     * Every parameter comes back intact: `scope` holds a space, so they have to
+     * be encoded on the way through as well.
+     *
+     * @param  array<string, string>  $params  The authorization request parameters.
+     * @return HttpResponse The redirect to the login page.
+     */
+    private function login(array $params): HttpResponse
+    {
+        return HttpResponse::redirect(
+            wp_login_url(self::withQuery($this->endpoints->authorize(), $params)),
+        );
     }
 
     /**

@@ -120,6 +120,36 @@ final class ClientRepository
     }
 
     /**
+     * Keep a client described by a metadata document, once a user has approved it.
+     *
+     * From then on it is a client like any other: the token endpoint finds it,
+     * an administrator sees it in the list and removes it with its tokens. What
+     * the document says now replaces what it said before; the date it was first
+     * seen and whether it ever connected do not change.
+     *
+     * The ceiling on self-registered clients does not hold it back: a person who
+     * may connect applications has just asked for this one.
+     *
+     * @param  Client  $client  The client, as its document describes it.
+     * @return bool False when the lock stayed busy and nothing was recorded: no code must then be issued.
+     */
+    public function remember(Client $client): bool
+    {
+        return $this->mutate(
+            static function (array $clients) use ($client): array {
+                $known = $clients[$client->id] ?? null;
+
+                $clients[$client->id] = is_array($known)
+                    ? ['created_at' => $known['created_at'] ?? $client->createdAt] + $client->toArray() + $known
+                    : $client->toArray() + [self::UNCONNECTED => true];
+
+                return $clients;
+            },
+            strict: true,
+        );
+    }
+
+    /**
      * Look up a client by identifier.
      *
      * @param  string  $clientId  The client identifier.

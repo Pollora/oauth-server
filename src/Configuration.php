@@ -10,13 +10,16 @@ use Closure;
  * What the host of the server decides: where the endpoints live, what the tokens give access to,
  * who may approve a request and whether clients may register themselves.
  *
- * The last three are closures because they follow a setting an administrator can change at any time:
+ * The capability and the two opening rules are closures because they follow a setting an administrator can change at any time:
  * they are asked at each request, never once at boot.
  */
 final readonly class Configuration
 {
     /** @var list<string> */
     public array $tokenRoutes;
+
+    /** @var Closure():bool */
+    public Closure $clientDocumentsOpen;
 
     /**
      * @param  non-falsy-string  $restNamespace  REST namespace of the token, revoke and register endpoints, such as `my-plugin/v1`.
@@ -26,6 +29,8 @@ final readonly class Configuration
      * @param  Closure():string  $capability  Capability the user who approves a request, and the user a token is exchanged for, must hold.
      * @param  Closure():bool  $registrationOpen  Whether a client may register itself.
      * @param  Names  $names  Names of the options, transients, hook and filters.
+     * @param  (Closure():bool)|null  $clientDocumentsOpen  Whether a client may identify itself with the URL of its metadata document. Follows
+     *                                                      `$registrationOpen` by default: a site that wants an administrator to create each client wants it here too.
      */
     public function __construct(
         public string $restNamespace,
@@ -35,11 +40,13 @@ final readonly class Configuration
         public Closure $capability,
         public Closure $registrationOpen,
         public Names $names = new Names,
+        ?Closure $clientDocumentsOpen = null,
     ) {
         if ($restNamespace === '' || $restNamespace !== trim($restNamespace, '/') || $resourceRoute === '') {
             throw new InvalidConfigurationException('The REST namespace and the resource route must be set, without a slash at either end.');
         }
 
         $this->tokenRoutes = array_values($tokenRoutes);
+        $this->clientDocumentsOpen = $clientDocumentsOpen ?? $registrationOpen;
     }
 }

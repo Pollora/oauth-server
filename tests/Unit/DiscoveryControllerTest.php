@@ -116,6 +116,14 @@ describe('the authorization server metadata (RFC 8414)', function (): void {
         expect($metadata['registration_endpoint'])->toBe(oauthEndpoints()->register());
     });
 
+    it('announces client metadata documents only where they are accepted', function (): void {
+        $metadata = static fn (bool $open): array => (new DiscoveryController(oauthConfiguration(['open' => $open]), oauthEndpoints()))
+            ->authorizationServer()->get_data();
+
+        expect($metadata(true)['client_id_metadata_document_supported'])->toBeTrue()
+            ->and($metadata(false))->not->toHaveKey('client_id_metadata_document_supported');
+    });
+
     it('leaves the registration endpoint out when dynamic registration is closed', function (): void {
         $metadata = (new DiscoveryController(oauthConfiguration(['open' => false]), oauthEndpoints()))
             ->authorizationServer()->get_data();

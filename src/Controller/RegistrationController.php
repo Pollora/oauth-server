@@ -6,11 +6,16 @@ namespace Pollora\OAuthServer\Controller;
 
 use Pollora\OAuthServer\Client;
 use Pollora\OAuthServer\ClientLimitReachedException;
+use Pollora\OAuthServer\ClientMetadata;
 use Pollora\OAuthServer\ClientRepository;
 use Pollora\OAuthServer\Configuration;
 
 /**
  * Dynamic client registration, per RFC 7591.
+ *
+ * The MCP specification of 2026-07-28 deprecates it in favour of client metadata
+ * documents (see ClientDocumentRepository). It stays for the clients that do not
+ * publish one yet.
  *
  * This endpoint is unauthenticated, which is what the specification intends and
  * what makes "paste a URL into Claude and press connect" work at all: the client
@@ -28,20 +33,6 @@ use Pollora\OAuthServer\Configuration;
  */
 final class RegistrationController
 {
-    /**
-     * Longest client name accepted.
-     *
-     * The name is rendered on the consent screen, where an over-long or
-     * multi-line value would be used to push the actual permissions being
-     * granted out of view.
-     */
-    private const int MAX_NAME_LENGTH = 100;
-
-    /**
-     * Most redirect URIs accepted for one client.
-     */
-    private const int MAX_REDIRECT_URIS = 10;
-
     /**
      * Registrations one address may attempt per window, by default.
      */
@@ -93,7 +84,7 @@ final class RegistrationController
         /** @var array<string, mixed> $body */
         $body = $request->get_json_params() ?? [];
 
-        $redirectUris = $this->readRedirectUris($body);
+        $redirectUris = ClientMetadata::redirectUris($body);
 
         if ($redirectUris === []) {
             return self::error(
@@ -106,7 +97,7 @@ final class RegistrationController
 
         try {
             $created = $this->clients->create(
-                name: $this->readName($body),
+                name: ClientMetadata::name($body, __('Unnamed client', 'pollora-oauth-server')),
                 redirectUris: $redirectUris,
                 authMethod: $authMethod,
                 selfRegistered: true,
@@ -182,95 +173,6 @@ final class RegistrationController
         set_transient($key, ['count' => $count + 1, 'reset_at' => $resetAt], max(1, $resetAt - $now));
 
         return 0;
-    }
-
-    /**
-     * Extract and validate the requested redirect URIs.
-     *
-     * Only absolute https URLs are accepted, with one exception: loopback http
-     * addresses, which RFC 8252 section 7.3 blesses for native applications that
-     * listen on a local port and cannot obtain a certificate.
-     *
-     * @param  array<string, mixed>  $body  The registration request body.
-     * @return list<string> The accepted redirect URIs.
-     */
-    private function readRedirectUris(array $body): array
-    {
-        // A URI is a string. Anything else, such as a nested array a client sent by
-        // mistake or on purpose, is not one, and casting it would only raise a
-        // PHP warning on an endpoint that needs no authentication.
-        $candidates = array_slice(
-            array_values(array_filter((array) ($body['redirect_uris'] ?? []), is_string(...))),
-            0,
-            self::MAX_REDIRECT_URIS,
-        );
-
-        $accepted = [];
-
-        foreach ($candidates as $uri) {
-            $parts = wp_parse_url($uri);
-
-            if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
-                continue;
-            }
-
-            // A fragment on a redirect URI is forbidden by RFC 6749 section 3.1.2,
-            // and is also how a code gets appended somewhere it will not be read.
-            if (isset($parts['fragment'])) {
-                continue;
-            }
-
-            if ($parts['scheme'] === 'https' || ($parts['scheme'] === 'http' && self::isLoopbackHost($parts['host']))) {
-                $accepted[] = $uri;
-            }
-        }
-
-        return array_values(array_unique($accepted));
-    }
-
-    /**
-     * Whether a URL host is a loopback address.
-     *
-     * An IPv6 host comes out of the URL parser with its brackets (`[::1]`), so
-     * it is compared as an address rather than as a string: that also accepts
-     * the long form of the loopback, and refuses a bracketed name that is not
-     * an address, such as `[localhost]`.
-     *
-     * @param  string  $host  The host part of a redirect URI.
-     * @return bool True for 127.0.0.1, localhost and the IPv6 loopback.
-     */
-    private static function isLoopbackHost(string $host): bool
-    {
-        if (in_array($host, ['127.0.0.1', 'localhost'], true)) {
-            return true;
-        }
-
-        if (! str_starts_with($host, '[') || ! str_ends_with($host, ']')) {
-            return false;
-        }
-
-        $address = substr($host, 1, -1);
-
-        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
-            return false;
-        }
-
-        return inet_pton($address) === inet_pton('::1');
-    }
-
-    /**
-     * Extract the client name, falling back to something recognisable.
-     *
-     * @param  array<string, mixed>  $body  The registration request body.
-     * @return string The client name.
-     */
-    private function readName(array $body): string
-    {
-        $raw = $body['client_name'] ?? '';
-        $name = sanitize_text_field(is_scalar($raw) ? (string) $raw : '');
-        $name = trim(mb_substr($name, 0, self::MAX_NAME_LENGTH));
-
-        return $name !== '' ? $name : __('Unnamed client', 'pollora-oauth-server');
     }
 
     /**
