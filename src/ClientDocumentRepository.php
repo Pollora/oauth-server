@@ -166,6 +166,9 @@ final class ClientDocumentRepository
         $pin = static function (mixed $handle) use ($host, $port, $addresses): void {
             if ($handle instanceof \CurlHandle) {
                 curl_setopt($handle, CURLOPT_RESOLVE, [sprintf('%s:%d:%s', $host, $port, implode(',', $addresses))]);
+                // cURL also reads HTTPS_PROXY and ALL_PROXY, which WordPress knows nothing of. An empty
+                // string turns that off: a proxy would resolve the name itself.
+                curl_setopt($handle, CURLOPT_PROXY, '');
             }
         };
 
