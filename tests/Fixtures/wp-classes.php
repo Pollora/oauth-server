@@ -439,3 +439,26 @@ if (! class_exists('WP_Query', false)) {
         }
     }
 }
+
+if (! class_exists('WP_HTTP_Proxy')) {
+    /**
+     * Core's proxy settings, off unless a test turns them on.
+     */
+    class WP_HTTP_Proxy
+    {
+        public static bool $enabled = false;
+
+        /** @var list<string> Addresses reached directly. */
+        public static array $direct = [];
+
+        public function is_enabled(): bool
+        {
+            return self::$enabled;
+        }
+
+        public function send_through_proxy(string $uri): bool
+        {
+            return ! in_array($uri, self::$direct, true);
+        }
+    }
+}

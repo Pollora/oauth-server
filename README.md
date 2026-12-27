@@ -83,6 +83,8 @@ Closing the option or refusing a host stops new approvals. A client already appr
 
 Only public clients are supported (`token_endpoint_auth_method: none`). The document is at most 5 KB, served as JSON with status 200 and no redirect, from a public domain name that has an IPv4 address.
 
+A site that reaches the internet through an HTTP proxy (`WP_PROXY_HOST`) cannot use them: the proxy resolves names itself, so the server cannot check where the request goes. List the hosts concerned in `WP_PROXY_BYPASS_HOSTS`, or rely on dynamic registration.
+
 ### Administering clients
 
 ```php

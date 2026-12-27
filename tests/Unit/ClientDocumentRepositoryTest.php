@@ -256,3 +256,25 @@ describe('telling identifiers apart', function (): void {
         ['', false],
     ]);
 });
+
+describe('a site behind a proxy', function (): void {
+    beforeEach(function (): void {
+        WP_HTTP_Proxy::$enabled = true;
+    });
+
+    afterEach(function (): void {
+        WP_HTTP_Proxy::$enabled = false;
+        WP_HTTP_Proxy::$direct = [];
+    });
+
+    it('fetches nothing, since the proxy would resolve the name itself', function (): void {
+        expect(fn () => $this->documents->get(OAUTH_DOCUMENT_URL))->toThrow(InvalidClientDocumentException::class, 'proxy')
+            ->and($this->fetched)->toBe([]);
+    });
+
+    it('fetches an address the proxy is bypassed for', function (): void {
+        WP_HTTP_Proxy::$direct = [OAUTH_DOCUMENT_URL];
+
+        expect($this->documents->get(OAUTH_DOCUMENT_URL)->id)->toBe(OAUTH_DOCUMENT_URL);
+    });
+});

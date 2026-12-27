@@ -157,11 +157,7 @@ final class ClientDocumentRepository
      */
     private function fetch(string $url, string $host, int $port): array
     {
-        // A plugin that bundles this package runs where Composer checked nothing. WordPress would fall
-        // back on PHP streams, which cannot be told where to connect.
-        if (! extension_loaded('curl')) {
-            throw new InvalidClientDocumentException('The cURL extension is needed to fetch a document safely.');
-        }
+        $this->assertConnectionCanBePinned($url);
 
         $addresses = $this->publicAddresses($host);
 
@@ -209,6 +205,36 @@ final class ClientDocumentRepository
         }
 
         return [$body, self::lifetime(self::header($response, 'cache-control'))];
+    }
+
+    /**
+     * Refuse to fetch where the connection could not be held to the addresses that were checked.
+     *
+     * Both cases would be silent: the request goes out, and whoever answers the name the second
+     * time decides where it arrives.
+     *
+     * @param  string  $url  The address about to be fetched.
+     *
+     * @throws InvalidClientDocumentException When WordPress would not connect the way it is told to.
+     */
+    private function assertConnectionCanBePinned(string $url): void
+    {
+        // A plugin that bundles this package runs where Composer checked nothing. Without cURL, or
+        // with one that cannot do TLS, WordPress falls back on PHP streams, which ignore the pin.
+        $curl = function_exists('curl_exec') ? curl_version() : false;
+
+        if ($curl === false || ($curl['features'] & CURL_VERSION_SSL) === 0) {
+            throw new InvalidClientDocumentException('cURL with TLS is needed to fetch a document safely.');
+        }
+
+        // A proxy resolves the name itself.
+        if (class_exists(\WP_HTTP_Proxy::class)) {
+            $proxy = new \WP_HTTP_Proxy;
+
+            if ($proxy->is_enabled() && $proxy->send_through_proxy($url)) {
+                throw new InvalidClientDocumentException('A document cannot be fetched safely through an HTTP proxy.');
+            }
+        }
     }
 
     /**
