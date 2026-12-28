@@ -71,6 +71,12 @@ final class AuthorizationController
      */
     public function handle(): HttpResponse
     {
+        // Consent is given by a person in their browser, never on the strength of
+        // an access token: a read grant would otherwise approve a write one.
+        if (Scope::current() !== null) {
+            return $this->refused();
+        }
+
         $isPost = strtoupper(sanitize_text_field(wp_unslash((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')))) === 'POST';
 
         // phpcs:disable WordPress.Security.NonceVerification -- The GET branch
@@ -112,8 +118,19 @@ final class AuthorizationController
             );
         }
 
-        // From here on the redirect URI is trusted, so errors can be reported to
-        // the client the way the specification expects.
+        // Anyone can register a client, so nothing is sent to its address for a
+        // visitor or an account that may not connect applications: it would make
+        // this site a redirector to any address.
+        if (! is_user_logged_in()) {
+            return $this->login($params);
+        }
+
+        if (! current_user_can(($this->config->capability)())) {
+            return $this->refused();
+        }
+
+        // From here on errors can be reported to the client the way the
+        // specification expects.
 
         if ($params['response_type'] !== 'code') {
             return $this->deny($params, 'unsupported_response_type', 'Only the authorization code flow is supported.');
@@ -124,18 +141,6 @@ final class AuthorizationController
                 $params,
                 'invalid_request',
                 'A PKCE code_challenge with code_challenge_method=S256 is required.',
-            );
-        }
-
-        if (! is_user_logged_in()) {
-            return $this->login($params);
-        }
-
-        if (! current_user_can(($this->config->capability)())) {
-            return $this->deny(
-                $params,
-                'access_denied',
-                'The signed-in user does not have permission to connect applications to this site.',
             );
         }
 
@@ -187,6 +192,18 @@ final class AuthorizationController
     }
 
     /**
+     * The page shown to someone who may not connect applications.
+     */
+    private function refused(): HttpResponse
+    {
+        return $this->screen->failure(
+            __('Not allowed', 'pollora-oauth-server'),
+            __('Your account does not have permission to connect applications to this site. Nothing has been granted.', 'pollora-oauth-server'),
+            403,
+        );
+    }
+
+    /**
      * Find a client identified by the URL of its metadata document.
      *
      * The document is fetched only for a signed-in user who may approve it.
@@ -209,11 +226,7 @@ final class AuthorizationController
         }
 
         if (! current_user_can(($this->config->capability)())) {
-            return $this->screen->failure(
-                __('Not allowed', 'pollora-oauth-server'),
-                __('Your account does not have permission to connect applications to this site. Nothing has been granted.', 'pollora-oauth-server'),
-                403,
-            );
+            return $this->refused();
         }
 
         try {

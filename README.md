@@ -8,7 +8,7 @@ It is the server that [MCP Connector](https://github.com/Pollora/McpConnector) u
 - **Refresh token rotation** with replay detection: reusing a spent refresh token revokes the whole family.
 - **Client metadata documents** (CIMD): a client identifies itself with an https URL, as the MCP specification of 2026-07-28 recommends. Nothing to register.
 - Token revocation (RFC 7009), **dynamic client registration** (RFC 7591) with a rate limit and a cap for older clients, discovery documents (RFC 8414 and RFC 9728).
-- Bearer authentication on `determine_current_user`. A token alone reaches only the REST routes you list.
+- Bearer authentication for REST requests only: on any other request a token is ignored. A token alone reaches only the REST routes you list.
 - Client secrets are stored as password hashes, tokens and codes as SHA-256 digests.
 
 ## Install
@@ -16,6 +16,8 @@ It is the server that [MCP Connector](https://github.com/Pollora/McpConnector) u
 ```bash
 composer require pollora/oauth-server
 ```
+
+Needs WordPress 6.5 or later, PHP 8.3 and the cURL extension.
 
 A plugin that bundles the package requires its bootstrap itself, so that the newest copy on the site serves every class whatever the loading order:
 

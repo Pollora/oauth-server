@@ -12,6 +12,10 @@ namespace Pollora\OAuthServer;
  * what puts a user behind that question when the request arrived with an OAuth
  * token instead of a cookie.
  *
+ * A token means something to the REST API only. On any other request, the
+ * consent screen and `admin-ajax.php` included, it is ignored: a token must
+ * never stand for the signed-in person there.
+ *
  * It runs on every request, so it does as little as possible until it has seen
  * an `Authorization: Bearer` header — reading it is a superglobal lookup, and
  * anything without one returns before touching the database.
@@ -44,6 +48,11 @@ final class BearerAuthenticator
         // already has a signed-in user keeps that user, and only has the
         // scope of a token issued to the same user applied to it.
         add_filter('determine_current_user', $this->authenticate(...), 20);
+
+        // The user of a signed-in browser is often resolved before WordPress
+        // knows the request is for the REST API, and is not resolved again:
+        // the scope of a token sent along is applied here.
+        add_filter('rest_authentication_errors', $this->applyScope(...), 200);
 
         // The scope of a token is only enforced by the abilities. Without this,
         // the same token would also open the rest of the REST API as that user,
@@ -84,6 +93,23 @@ final class BearerAuthenticator
     }
 
     /**
+     * Hold a signed-in user to the scope of a token issued to them and sent along.
+     *
+     * @param  mixed  $result  The authentication result so far.
+     * @return mixed The value passed in.
+     */
+    public function applyScope(mixed $result): mixed
+    {
+        $userId = get_current_user_id();
+
+        if ($userId > 0) {
+            $this->authenticate($userId);
+        }
+
+        return $result;
+    }
+
+    /**
      * Resolve the current user from a bearer token, if there is one.
      *
      * A request that already has a signed-in user keeps that user. When it also
@@ -97,6 +123,10 @@ final class BearerAuthenticator
      */
     public function authenticate(int|false $userId): int|false
     {
+        if (! wp_is_serving_rest_request()) {
+            return $userId;
+        }
+
         $token = self::readBearerToken();
 
         if ($token === '') {

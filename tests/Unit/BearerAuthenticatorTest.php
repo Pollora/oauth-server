@@ -38,7 +38,36 @@ describe('bearer authentication', function (): void {
 
         $this->authenticator->register();
 
-        expect($registered)->toBe([['determine_current_user', 20], ['rest_pre_dispatch', 10]]);
+        expect($registered)->toBe([['determine_current_user', 20], ['rest_authentication_errors', 200], ['rest_pre_dispatch', 10]]);
+    });
+
+    it('ignores the token outside a REST request', function (): void {
+        Functions\when('wp_is_serving_rest_request')->justReturn(false);
+        $issued = $this->tokens->issue(7, 'client-1', ['read', 'write']);
+        $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer '.$issued['access_token'];
+
+        expect($this->authenticator->authenticate(false))->toBeFalse()
+            ->and($this->authenticator->authenticate(7))->toBe(7)
+            ->and(Scope::current())->toBeNull();
+    });
+
+    it('holds a user resolved before the REST request was known to the scope of their token', function (): void {
+        $issued = $this->tokens->issue(7, 'client-1', ['read']);
+        $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer '.$issued['access_token'];
+        Functions\when('get_current_user_id')->justReturn(7);
+
+        expect($this->authenticator->applyScope(null))->toBeNull()
+            ->and(Scope::currentAllowsWrite())->toBeFalse();
+    });
+
+    it('applies no scope when nobody is signed in', function (): void {
+        $issued = $this->tokens->issue(7, 'client-1', ['read']);
+        $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer '.$issued['access_token'];
+        Functions\when('get_current_user_id')->justReturn(0);
+        $error = new WP_Error('x', 'y');
+
+        expect($this->authenticator->applyScope($error))->toBe($error)
+            ->and(Scope::current())->toBeNull();
     });
 
     it('resolves a valid token to its user and records the token scope', function (string $key): void {

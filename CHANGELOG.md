@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1]
+
+### Security
+
+- An access token is now honoured by REST requests only. Update as soon as possible.
+- The consent screen refuses a request that carries an access token.
+- Nothing is redirected to a client before the visitor has signed in with an account allowed to connect applications: such an account is now shown a page where it was redirected with `access_denied`.
+
 ## [0.2.0]
 
 - Clients may identify themselves with the URL of a metadata document (OAuth Client ID Metadata Documents), which the MCP specification of 2026-07-28 recommends over dynamic registration. Follows `registrationOpen` unless `Configuration::$clientDocumentsOpen` says otherwise; `Names::$clientHostFilter` decides on hosts.
