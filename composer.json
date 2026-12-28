@@ -16,7 +16,7 @@
         "mockery/mockery": "^1.6",
         "pestphp/pest": "^3.8",
         "phpstan/phpstan": "^2.1",
-        "pollora/harness": "^0.1.53",
+        "pollora/harness": "^0.1.59",
         "szepeviktor/phpstan-wordpress": "^2.0"
     },
     "autoload": {
