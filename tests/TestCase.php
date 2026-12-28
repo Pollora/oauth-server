@@ -7,6 +7,7 @@ namespace Pollora\OAuthServer\Tests;
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase as BaseTestCase;
+use Pollora\OAuthServer\Scope;
 
 /**
  * Base case for the unit suite: Brain Monkey up, plus the handful of WordPress
@@ -51,6 +52,9 @@ abstract class TestCase extends BaseTestCase
         // Probed for, never required: declared here, empty, so that the answer does not depend on
         // whether an earlier test happened to define it.
         Functions\when('apache_request_headers')->justReturn([]);
+        // A REST request unless a test says otherwise, and no scope left over from an earlier one.
+        Functions\when('wp_is_serving_rest_request')->justReturn(true);
+        Scope::setCurrent(null);
     }
 
     protected function tearDown(): void

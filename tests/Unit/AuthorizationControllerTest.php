@@ -10,6 +10,7 @@ use Pollora\OAuthServer\Controller\AuthorizationController;
 use Pollora\OAuthServer\Http\HttpResponse;
 use Pollora\OAuthServer\Names;
 use Pollora\OAuthServer\Pkce;
+use Pollora\OAuthServer\Scope;
 
 const OAUTH_AUTH_REDIRECT = 'https://app.example/cb';
 
@@ -171,8 +172,32 @@ describe('requests reported back to the verified client', function (): void {
         $this->canConnect = false;
         $_GET = ($this->request)();
 
-        expect(oauthQueryOf($this->controller->handle())['error'])->toBe('access_denied');
+        $response = $this->controller->handle();
+
+        // A page, not a redirect: any account could otherwise be sent to the address of a client anyone registered.
+        expect($response->status)->toBe(403)
+            ->and($response->headers)->not->toHaveKey('Location');
     });
+
+    it('sends a visitor to sign in before it says anything to the client', function (): void {
+        $this->loggedIn = false;
+        $_GET = ($this->request)(['response_type' => 'token']);
+
+        expect($this->controller->handle()->headers['Location'])->not->toStartWith(OAUTH_AUTH_REDIRECT);
+    });
+
+    it('consents to nothing on a request that carries an access token', function (string $method): void {
+        $_SERVER['REQUEST_METHOD'] = $method;
+        Scope::setCurrent(['read']);
+        $_GET = ($this->request)();
+        $_POST = ($this->request)() + ['oauth_decision' => 'approve', '_wpnonce' => 'n'];
+
+        $response = $this->controller->handle();
+
+        expect($response->status)->toBe(403)
+            ->and($response->body)->not->toContain('oauth_decision')
+            ->and($this->transientValues)->toBe([]);
+    })->with(['GET', 'POST']);
 });
 
 describe('the consent screen', function (): void {
@@ -266,7 +291,7 @@ describe('approval', function (): void {
         $this->canConnect = false;
         $_POST = ($this->post)();
 
-        expect(oauthQueryOf($this->controller->handle())['error'])->toBe('access_denied')
+        expect($this->controller->handle()->status)->toBe(403)
             ->and($this->transientValues)->toBe([]);
     });
 

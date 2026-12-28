@@ -280,6 +280,7 @@ describe('the exact wiring', function (): void {
 
         expect($hooks)->toBe([
             'determine_current_user' => [20, 1],
+            'rest_authentication_errors' => [200, 1],
             'rest_pre_dispatch' => [10, 3],
             'init' => [10, 1],
             'pollora_oauth_purge_expired_grants' => [10, 1],
