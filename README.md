@@ -17,6 +17,8 @@ It is the server that [MCP Connector](https://github.com/Pollora/McpConnector) u
 composer require pollora/oauth-server
 ```
 
+Needs WordPress 6.5 or later, PHP 8.3 and the cURL extension.
+
 A plugin that bundles the package requires its bootstrap itself, so that the newest copy on the site serves every class whatever the loading order:
 
 ```php
