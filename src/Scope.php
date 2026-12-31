@@ -7,10 +7,11 @@ namespace Pollora\OAuthServer;
 /**
  * The scopes a token can carry, and what the current request is allowed to do.
  *
- * Two scopes, because two is what can be explained on a consent screen and
- * therefore what a user can meaningfully agree to. `read` lets a client see the
+ * Two scopes of its own, because two is what can be explained on a consent screen
+ * and therefore what a user can meaningfully agree to. `read` lets a client see the
  * site; `write` lets it change the site. A longer list would be more precise and
- * less understood.
+ * less understood. A host may declare more, for something those two do not say,
+ * such as spending money: see Configuration::extraScopes().
  *
  * Enforcement happens at the ability boundary rather than through capabilities.
  * Filtering `user_has_cap` would be the obvious approach and is the wrong one:
@@ -49,11 +50,12 @@ final class Scope
     /**
      * Every scope this provider issues.
      *
+     * @param  array<string, string>  $extra  The scopes the host declares, with their descriptions.
      * @return list<string> The supported scopes.
      */
-    public static function supported(): array
+    public static function supported(array $extra = []): array
     {
-        return [self::READ, self::WRITE];
+        return array_values(array_unique([self::READ, self::WRITE, ...array_keys($extra)]));
     }
 
     /**
@@ -64,12 +66,13 @@ final class Scope
      * is not a case worth modelling.
      *
      * @param  string  $raw  The requested scope string.
+     * @param  array<string, string>  $extra  The scopes the host declares, with their descriptions.
      * @return list<string> The granted scopes.
      */
-    public static function parse(string $raw): array
+    public static function parse(string $raw, array $extra = []): array
     {
         $requested = array_filter(preg_split('/\s+/', trim($raw)) ?: []);
-        $granted = array_values(array_intersect(self::supported(), $requested));
+        $granted = array_values(array_intersect(self::supported($extra), $requested));
 
         if ($granted === []) {
             return [self::READ];
@@ -127,17 +130,27 @@ final class Scope
     }
 
     /**
+     * Whether the current request may do what a declared scope covers. A token is
+     * held to it; a request without one is not.
+     */
+    public static function currentAllows(string $scope): bool
+    {
+        return self::$current === null || in_array($scope, self::$current, true);
+    }
+
+    /**
      * Human-readable description of a scope, for the consent screen.
      *
      * @param  string  $scope  The scope.
+     * @param  array<string, string>  $extra  The scopes the host declares, with their descriptions.
      * @return string The translated description.
      */
-    public static function describe(string $scope): string
+    public static function describe(string $scope, array $extra = []): string
     {
         return match ($scope) {
             self::READ => __('Read your posts, pages, media and site settings.', 'pollora-oauth-server'),
             self::WRITE => __('Create, change and delete your posts, pages, media and menus.', 'pollora-oauth-server'),
-            default => $scope,
+            default => $extra[$scope] ?? $scope,
         };
     }
 }

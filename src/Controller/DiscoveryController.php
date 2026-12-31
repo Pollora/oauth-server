@@ -45,7 +45,7 @@ final class DiscoveryController
             'resource' => ($this->config->resourceUrl)(),
             'authorization_servers' => [$this->endpoints->issuer()],
             'bearer_methods_supported' => ['header'],
-            'scopes_supported' => Scope::supported(),
+            'scopes_supported' => Scope::supported($this->config->extraScopes()),
             'resource_documentation' => $this->endpoints->issuer(),
         ]);
     }
@@ -72,7 +72,7 @@ final class DiscoveryController
             // The revocation endpoint authenticates the client the same way
             // (RFC 7009 section 2.1); RFC 8414 would otherwise assume Basic only.
             'revocation_endpoint_auth_methods_supported' => self::CLIENT_AUTH_METHODS,
-            'scopes_supported' => Scope::supported(),
+            'scopes_supported' => Scope::supported($this->config->extraScopes()),
         ];
 
         if (($this->config->clientDocumentsOpen)()) {

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Brain\Monkey\Functions;
-use Closure;
 use Pollora\OAuthServer\Configuration;
 use Pollora\OAuthServer\Endpoints;
 use Pollora\OAuthServer\Names;
@@ -78,6 +77,7 @@ function oauthConfiguration(array $with = []): Configuration
         capability: static fn (): string => $with['capability'] ?? 'edit_posts',
         registrationOpen: static fn (): bool => $with['open'] ?? true,
         names: $with['names'] ?? new Names,
+        scopes: $with['scopes'] ?? null,
     );
 }
 

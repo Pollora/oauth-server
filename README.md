@@ -53,6 +53,10 @@ The URLs a client needs are served at `/.well-known/oauth-protected-resource`, `
 use Pollora\OAuthServer\Scope;
 
 Scope::currentAllowsWrite(); // true for a session, or for a token granted `write`
+Scope::currentAllows('my-plugin:run'); // the same for a scope the host declares
+
+// Declared with the configuration, asked at each request:
+new Configuration(..., scopes: fn (): array => ['my-plugin:run' => 'Run the jobs of this site.']);
 ```
 
 ### Names
