@@ -31,16 +31,17 @@ final class ConsentScreen
      * @param  Client  $client  Client asking for access.
      * @param  list<string>  $scopes  Scopes it is asking for.
      * @param  array<string, string>  $params  Authorization request parameters to carry through the POST.
+     * @param  array<string, string>  $extra  The scopes the host declares, with their descriptions.
      * @return HttpResponse The rendered page.
      */
-    public function approval(Client $client, array $scopes, array $params): HttpResponse
+    public function approval(Client $client, array $scopes, array $params, array $extra = []): HttpResponse
     {
         $user = wp_get_current_user();
 
         $permissions = '';
 
         foreach ($scopes as $scope) {
-            $permissions .= sprintf('<li>%s</li>', esc_html(Scope::describe($scope)));
+            $permissions .= sprintf('<li>%s</li>', esc_html(Scope::describe($scope, $extra)));
         }
 
         $hidden = '';

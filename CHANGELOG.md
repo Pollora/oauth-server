@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.0]
+
+- A host may declare scopes on top of `read` and `write` (`Configuration`'s `scopes`): each is listed in discovery, granted when a client asks for it, and shown on the consent screen with its sentence. `Scope::currentAllows()` holds a token to one.
+
 ## [0.2.1]
 
 ### Security

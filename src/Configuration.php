@@ -21,6 +21,9 @@ final readonly class Configuration
     /** @var Closure():bool */
     public Closure $clientDocumentsOpen;
 
+    /** @var (Closure():array<array-key, mixed>)|null */
+    private ?Closure $scopes;
+
     /**
      * @param  non-falsy-string  $restNamespace  REST namespace of the token, revoke and register endpoints, such as `my-plugin/v1`.
      * @param  Closure():string  $resourceUrl  URL of the protected resource, announced in the discovery document.
@@ -31,6 +34,8 @@ final readonly class Configuration
      * @param  Names  $names  Names of the options, transients, hook and filters.
      * @param  (Closure():bool)|null  $clientDocumentsOpen  Whether a client may identify itself with the URL of its metadata document. Follows
      *                                                      `$registrationOpen` by default: a site that wants an administrator to create each client wants it here too.
+     * @param  (Closure():array<array-key, mixed>)|null  $scopes  Scopes on top of `read` and `write`, each a name such as `my-plugin:run`
+     *                                                            and the sentence the consent screen shows for it.
      */
     public function __construct(
         public string $restNamespace,
@@ -41,6 +46,7 @@ final readonly class Configuration
         public Closure $registrationOpen,
         public Names $names = new Names,
         ?Closure $clientDocumentsOpen = null,
+        ?Closure $scopes = null,
     ) {
         if ($restNamespace === '' || $restNamespace !== trim($restNamespace, '/') || $resourceRoute === '') {
             throw new InvalidConfigurationException('The REST namespace and the resource route must be set, without a slash at either end.');
@@ -48,5 +54,26 @@ final readonly class Configuration
 
         $this->tokenRoutes = array_values($tokenRoutes);
         $this->clientDocumentsOpen = $clientDocumentsOpen ?? $registrationOpen;
+        $this->scopes = $scopes;
+    }
+
+    /**
+     * The scopes the host declares, asked at each request. A name is `owner:right`, so
+     * that none can pass for `read` or `write`, and each needs its sentence: a user
+     * does not agree to what is not said.
+     *
+     * @return array<string, string>
+     */
+    public function extraScopes(): array
+    {
+        $declared = [];
+
+        foreach ($this->scopes instanceof Closure ? ($this->scopes)() : [] as $name => $description) {
+            if (is_string($name) && preg_match('/^[a-z0-9_-]+:[a-z0-9_-]+\z/', $name) === 1 && is_string($description) && trim($description) !== '') {
+                $declared[$name] = $description;
+            }
+        }
+
+        return $declared;
     }
 }

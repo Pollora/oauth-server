@@ -144,10 +144,11 @@ final class AuthorizationController
             );
         }
 
-        $scopes = Scope::parse($params['scope']);
+        $extra = $this->config->extraScopes();
+        $scopes = Scope::parse($params['scope'], $extra);
 
         if (! $isPost) {
-            return $this->screen->approval($client, $scopes, $params);
+            return $this->screen->approval($client, $scopes, $params, $extra);
         }
 
         // The nonce is what stops a third-party page from silently submitting
