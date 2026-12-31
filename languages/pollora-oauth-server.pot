@@ -175,3 +175,8 @@ msgstr ""
 #: src/ConsentScreen.php
 msgid "This application registered itself: its name has not been checked. Access will be sent to %s. Continue only if you have just started this connection yourself."
 msgstr ""
+
+#. Token endpoint, after repeated wrong client secrets.
+#: src/Controller/TokenController.php
+msgid "Too many failed attempts for this application. Try again later."
+msgstr ""

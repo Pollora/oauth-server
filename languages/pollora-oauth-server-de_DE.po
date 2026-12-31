@@ -141,3 +141,8 @@ msgstr "Sie läuft auf Ihrem Computer, daher kann ihre Identität nicht nachgewi
 #: src/ConsentScreen.php
 msgid "This application registered itself: its name has not been checked. Access will be sent to %s. Continue only if you have just started this connection yourself."
 msgstr "Diese Anwendung hat sich selbst registriert: Ihr Name wurde nicht geprüft. Der Zugriff wird an %s gesendet. Fahren Sie nur fort, wenn Sie diese Verbindung gerade selbst gestartet haben."
+
+#. Token endpoint, after repeated wrong client secrets.
+#: src/Controller/TokenController.php
+msgid "Too many failed attempts for this application. Try again later."
+msgstr "Zu viele fehlgeschlagene Versuche für diese Anwendung. Versuchen Sie es später erneut."

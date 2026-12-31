@@ -103,6 +103,10 @@ $server->tokens()->liveAccessTokenSummaries();
 
 See [SECURITY.md](SECURITY.md). The invariants that matter (PKCE S256 only, nothing stored in the clear) are checked in CI.
 
+### Behind a proxy
+
+Limits count by `REMOTE_ADDR`, the only address a client cannot choose. Behind a proxy or a CDN, restore the visitor's address in the web server or in `wp-config.php`, as WordPress hosts usually do, or every visitor shares one registration limit.
+
 ## License
 
 MIT.

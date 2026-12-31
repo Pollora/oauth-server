@@ -60,6 +60,12 @@ final class TokenRepository
      */
     public const SPENT_TTL = 7 * DAY_IN_SECONDS;
 
+    /**
+     * How many times a change that must be made asks for the lock: at one second a try, longer
+     * than the ten seconds after which a lock is taken to be abandoned.
+     */
+    private const int LOCK_ATTEMPTS = 12;
+
     private readonly OptionLock $lock;
 
     /**
@@ -259,6 +265,28 @@ final class TokenRepository
                     static fn (mixed $record): bool => is_array($record) && (int) ($record['user_id'] ?? 0) !== $userId,
                 ),
             );
+        }
+    }
+
+    /**
+     * Revoke the tokens of a lineage that were issued to one client.
+     *
+     * For an authorization code presented again (RFC 6749 section 4.1.2). Nothing is written, and
+     * no lock taken, when the client holds no token of that lineage.
+     *
+     * @param  string  $family  The lineage identifier.
+     * @param  string  $clientId  The client presenting the code.
+     */
+    public function revokeFamily(string $family, string $clientId): void
+    {
+        foreach ([$this->names->accessTokensOption, $this->names->refreshTokensOption] as $option) {
+            foreach ($this->allRaw($option) as $record) {
+                if (is_array($record) && ($record['family'] ?? null) === $family && ($record['client_id'] ?? '') === $clientId) {
+                    $this->revokeLineage($family);
+
+                    return;
+                }
+            }
         }
     }
 
@@ -533,10 +561,11 @@ final class TokenRepository
      * cache, since anything read earlier may already be out of date: that is the
      * whole point of the lock.
      *
-     * A change that cannot get the lock in time is still made, unprotected, as it
-     * was before the lock existed, unless `$strict` says it is only safe under
-     * the lock. Dropping it instead would have a token issued that was never
-     * stored, or a revocation silently lost.
+     * A change that must be made waits for longer than a lock lives, so that an abandoned lock is
+     * taken over rather than written past: a write without the lock can undo another, a
+     * revocation included. Only if the lock stays busy all that time is it made unprotected,
+     * because dropping it would lose a token or a revocation for certain. A `$strict` change is
+     * only safe under the lock and gives up instead.
      *
      * @param  string  $option  Option to change.
      * @param  callable(array<string, mixed>): array<string, mixed>  $change  Receives the stored map, returns the map to store.
@@ -547,6 +576,10 @@ final class TokenRepository
     {
         $lockName = $option;
         $locked = $this->lock->acquire($lockName);
+
+        for ($attempt = 1; ! $locked && ! $strict && $attempt < self::LOCK_ATTEMPTS; $attempt++) {
+            $locked = $this->lock->acquire($lockName);
+        }
 
         if (! $locked && $strict) {
             return false;
