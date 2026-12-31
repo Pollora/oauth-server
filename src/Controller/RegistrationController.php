@@ -101,6 +101,7 @@ final class RegistrationController
                 redirectUris: $redirectUris,
                 authMethod: $authMethod,
                 selfRegistered: true,
+                origin: self::address() === '' ? null : hash('sha256', self::address()),
             );
         } catch (ClientLimitReachedException) {
             return self::error(
@@ -152,10 +153,7 @@ final class RegistrationController
             return 0;
         }
 
-        // The address only feeds a hash, it is never output or stored as is.
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-        $address = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
-        $key = $this->config->names->registrationPrefix.hash('sha256', $address);
+        $key = $this->config->names->registrationPrefix.hash('sha256', self::address());
         $now = time();
         $stored = get_transient($key);
         $count = is_array($stored) ? (int) ($stored['count'] ?? 0) : 0;
@@ -173,6 +171,17 @@ final class RegistrationController
         set_transient($key, ['count' => $count + 1, 'reset_at' => $resetAt], max(1, $resetAt - $now));
 
         return 0;
+    }
+
+    /**
+     * The caller's address. It only feeds a digest, it is never output or stored as is.
+     *
+     * @return string The address, or an empty string where there is none.
+     */
+    private static function address(): string
+    {
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        return isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
     }
 
     /**

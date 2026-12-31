@@ -18,7 +18,7 @@ declare(strict_types=1);
  */
 
 // Keyed by path: a copy that arrives twice counts once. A test ties the number to the CHANGELOG.
-$GLOBALS['pollora_oauth_server_copies'][__DIR__.'/src/'] = '0.3.0';
+$GLOBALS['pollora_oauth_server_copies'][__DIR__.'/src/'] = '0.3.1';
 
 if (! isset($GLOBALS['pollora_oauth_server_resolver'])) {
     $GLOBALS['pollora_oauth_server_resolver'] = static function (): void {
