@@ -74,7 +74,8 @@ final class ConsentScreen
             sprintf(
                 /* translators: 1: client application name, 2: site name. */
                 esc_html__('%1$s is asking to connect to %2$s on your behalf. It will be able to:', 'pollora-oauth-server'),
-                '<strong>'.esc_html($client->name).'</strong>',
+                // Cleaned again here: clients registered before names were cleaned are still stored.
+                '<strong>'.esc_html(ClientMetadata::cleanName($client->name)).'</strong>',
                 '<strong>'.esc_html(get_bloginfo('name')).'</strong>',
             ),
             $permissions,
@@ -138,7 +139,8 @@ final class ConsentScreen
     }
 
     /**
-     * Say which site vouches for a client described by a metadata document.
+     * Say what is known about a client that nobody on this site created: which site vouches for one
+     * described by a metadata document, or that nothing does for one that registered itself.
      *
      * The client chose its own name; the host is the only part that was checked.
      * When the code goes to this computer, even the host proves little: any
@@ -146,12 +148,12 @@ final class ConsentScreen
      *
      * @param  Client  $client  Client asking for access.
      * @param  string  $redirectUri  Where the authorization code will be sent.
-     * @return string Escaped markup, empty for a registered client.
+     * @return string Escaped markup, empty for a client an administrator created.
      */
     private function origin(Client $client, string $redirectUri): string
     {
         if (! ClientDocumentRepository::handles($client->id)) {
-            return '';
+            return $client->selfRegistered ? $this->unverified($redirectUri) : '';
         }
 
         $markup = sprintf(
@@ -171,6 +173,24 @@ final class ConsentScreen
         }
 
         return $markup;
+    }
+
+    /**
+     * Warn that a self-registered client is who it says only by its own account.
+     *
+     * @param  string  $redirectUri  Where the authorization code will be sent.
+     * @return string Escaped markup.
+     */
+    private function unverified(string $redirectUri): string
+    {
+        return sprintf(
+            '<p class="oauth-identity">%s</p>',
+            sprintf(
+                /* translators: %s: host name the access is sent to. */
+                esc_html__('This application registered itself: its name has not been checked. Access will be sent to %s. Continue only if you have just started this connection yourself.', 'pollora-oauth-server'),
+                '<strong>'.esc_html((string) wp_parse_url($redirectUri, PHP_URL_HOST)).'</strong>',
+            ),
+        );
     }
 
     /**

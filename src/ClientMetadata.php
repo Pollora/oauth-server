@@ -51,6 +51,12 @@ final class ClientMetadata
         $accepted = [];
 
         foreach ($candidates as $uri) {
+            // Spaces, control characters and backslashes are not part of a URI, and browsers and
+            // servers do not agree on what they mean.
+            if (preg_match('/[\x00-\x20\x7f\\\\]/', $uri) === 1 || self::cleanName($uri) !== $uri) {
+                continue;
+            }
+
             $parts = wp_parse_url($uri);
 
             if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
@@ -60,6 +66,11 @@ final class ClientMetadata
             // A fragment on a redirect URI is forbidden by RFC 6749 section 3.1.2,
             // and is also how a code gets appended somewhere it will not be read.
             if (isset($parts['fragment'])) {
+                continue;
+            }
+
+            // `https://known.example@attacker.example/` reads as one host and leads to the other.
+            if (isset($parts['user']) || isset($parts['pass'])) {
                 continue;
             }
 
@@ -81,10 +92,24 @@ final class ClientMetadata
     public static function name(array $metadata, string $fallback): string
     {
         $raw = $metadata['client_name'] ?? '';
-        $name = sanitize_text_field(is_scalar($raw) ? (string) $raw : '');
+        $name = self::cleanName(sanitize_text_field(is_scalar($raw) ? (string) $raw : ''));
         $name = trim(mb_substr($name, 0, self::MAX_NAME_LENGTH));
 
         return $name !== '' ? $name : $fallback;
+    }
+
+    /**
+     * A name without the characters that show nothing but change how the rest reads:
+     * controls, direction marks and overrides, zero-width spaces.
+     *
+     * The joiners some scripts and emoji need (U+200C, U+200D) are kept.
+     *
+     * @param  string  $name  A name a stranger chose.
+     * @return string The name, or an empty string when it is not valid UTF-8.
+     */
+    public static function cleanName(string $name): string
+    {
+        return (string) preg_replace('/[\p{Cc}\x{061C}\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2069}\x{FEFF}]/u', '', $name);
     }
 
     /**
