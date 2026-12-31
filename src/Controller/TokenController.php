@@ -24,6 +24,16 @@ use Pollora\OAuthServer\TokenRepository;
 final class TokenController
 {
     /**
+     * Wrong client secrets one address may send for one client, per window.
+     */
+    private const int MAX_SECRET_FAILURES = 30;
+
+    /**
+     * Length of that window, in seconds.
+     */
+    private const int SECRET_FAILURE_WINDOW = 10 * MINUTE_IN_SECONDS;
+
+    /**
      * @param  Configuration  $config  What the host decided.
      * @param  ClientRepository  $clients  Client store.
      * @param  AuthorizationCodeRepository  $codes  Authorization code store.
@@ -48,7 +58,7 @@ final class TokenController
         $client = $this->authenticate($request, $params);
 
         if (! $client instanceof Client) {
-            return self::clientAuthenticationFailed();
+            return $client;
         }
 
         return match (self::param($params, 'grant_type')) {
@@ -78,7 +88,7 @@ final class TokenController
         $client = $this->authenticate($request, $params);
 
         if (! $client instanceof Client) {
-            return self::clientAuthenticationFailed();
+            return $client;
         }
 
         // Only a token issued to this client is revoked. The answer is the same
@@ -101,9 +111,15 @@ final class TokenController
      */
     private function exchangeCode(array $params, Client $client): \WP_REST_Response
     {
-        $record = $this->codes->consume(self::param($params, 'code'), $client->id);
+        $code = self::param($params, 'code');
+        // The lineage of what a code grants is named after the code, so that presenting it again
+        // finds those tokens, and everything refreshed from them.
+        $family = hash('sha256', 'code:'.$code);
+        $record = $this->codes->consume($code, $client->id);
 
         if ($record === null) {
+            $this->tokens->revokeFamily($family, $client->id);
+
             return self::error(
                 'invalid_grant',
                 __('The authorization code is unknown, expired, already used, or was issued to a different client.', 'pollora-oauth-server'),
@@ -133,7 +149,7 @@ final class TokenController
             );
         }
 
-        return $this->issue($record['user_id'], $client->id, $record['scopes']);
+        return $this->issue($record['user_id'], $client->id, $record['scopes'], $family);
     }
 
     /**
@@ -251,15 +267,50 @@ final class TokenController
      *
      * @param  \WP_REST_Request<array<string, mixed>>  $request  The request.
      * @param  array<string, mixed>  $params  The parsed parameters.
-     * @return Client|null The client, or null when it is unknown or its secret is wrong.
+     * @return Client|\WP_REST_Response The client, or the error when it is unknown, its secret is
+     *                                  wrong, or too many wrong secrets have been sent for it.
      */
-    private function authenticate(\WP_REST_Request $request, array $params): ?Client
+    private function authenticate(\WP_REST_Request $request, array $params): Client|\WP_REST_Response
     {
         [$clientId, $clientSecret] = $this->readCredentials($request, $params);
 
         $client = $this->clients->find($clientId);
 
-        return $client instanceof Client && $client->verifySecret($clientSecret) ? $client : null;
+        if (! $client instanceof Client) {
+            return self::clientAuthenticationFailed();
+        }
+
+        // A public client has no secret to guess.
+        if (! $client->isConfidential()) {
+            return $client;
+        }
+
+        // Counted by address and client together: behind a proxy every visitor has the same
+        // address, and one of them must not be able to shut every client out.
+        // The address only feeds a hash, it is never output or stored as is.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $address = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+        $key = $this->config->names->registrationPrefix.'auth_'.hash('sha256', $address.'|'.$client->id);
+        $now = time();
+        $stored = get_transient($key);
+        $resetAt = is_array($stored) ? (int) ($stored['reset_at'] ?? 0) : 0;
+        $failures = is_array($stored) && $resetAt > $now ? (int) ($stored['count'] ?? 0) : 0;
+        $resetAt = $resetAt > $now ? $resetAt : $now + self::SECRET_FAILURE_WINDOW;
+
+        if ($failures >= self::MAX_SECRET_FAILURES) {
+            $response = self::error('temporarily_unavailable', __('Too many failed attempts for this application. Try again later.', 'pollora-oauth-server'), 429);
+            $response->header('Retry-After', (string) ($resetAt - $now));
+
+            return $response;
+        }
+
+        if ($client->verifySecret($clientSecret)) {
+            return $client;
+        }
+
+        set_transient($key, ['count' => $failures + 1, 'reset_at' => $resetAt], $resetAt - $now);
+
+        return self::clientAuthenticationFailed();
     }
 
     /**

@@ -141,3 +141,8 @@ msgstr "Deze draait op uw computer, dus de identiteit kan niet worden bewezen. G
 #: src/ConsentScreen.php
 msgid "This application registered itself: its name has not been checked. Access will be sent to %s. Continue only if you have just started this connection yourself."
 msgstr "Deze applicatie heeft zichzelf geregistreerd: de naam is niet gecontroleerd. De toegang wordt naar %s gestuurd. Ga alleen door als je deze verbinding zojuist zelf hebt gestart."
+
+#. Token endpoint, after repeated wrong client secrets.
+#: src/Controller/TokenController.php
+msgid "Too many failed attempts for this application. Try again later."
+msgstr "Te veel mislukte pogingen voor deze applicatie. Probeer het later opnieuw."
