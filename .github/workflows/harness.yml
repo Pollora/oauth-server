@@ -14,5 +14,8 @@ permissions: {}
 jobs:
   harness:
     uses: Pollora/harness/.github/workflows/php-package.yml@v0.1.59
+    with:
+      # The whole mutation pass of the main branch has outgrown the 30 minutes of the default.
+      quality-timeout-minutes: 60
     permissions:
       contents: read
