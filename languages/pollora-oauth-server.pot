@@ -170,3 +170,8 @@ msgstr ""
 #: src/ConsentScreen.php:168
 msgid "It runs on your computer, so its identity cannot be proved. Continue only if you have just started this connection yourself."
 msgstr ""
+
+#. translators: %s: host name the access is sent to.
+#: src/ConsentScreen.php
+msgid "This application registered itself: its name has not been checked. Access will be sent to %s. Continue only if you have just started this connection yourself."
+msgstr ""

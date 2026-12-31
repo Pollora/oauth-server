@@ -136,3 +136,8 @@ msgstr "Questa applicazione è descritta da %s."
 
 msgid "It runs on your computer, so its identity cannot be proved. Continue only if you have just started this connection yourself."
 msgstr "È in esecuzione sul suo computer, quindi la sua identità non può essere dimostrata. Continui solo se ha appena avviato personalmente questa connessione."
+
+#. translators: %s: host name the access is sent to.
+#: src/ConsentScreen.php
+msgid "This application registered itself: its name has not been checked. Access will be sent to %s. Continue only if you have just started this connection yourself."
+msgstr "Questa applicazione si è registrata da sola: il suo nome non è stato verificato. L’accesso sarà inviato a %s. Continua solo se hai appena avviato tu questa connessione."
