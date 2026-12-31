@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1]
+
+- A redirect URI with a space, a control character, a backslash, a direction mark or user information is refused.
+- Direction marks, controls and zero-width spaces are taken out of client names, and the consent screen says that a self-registered client is unverified and where access goes.
+- A code presented again revokes what it granted.
+- Repeated wrong client secrets are answered 429 for ten minutes.
+- One address keeps at most ten registrations that never connected: the next one replaces its oldest.
+- A token or revocation write waits for an abandoned lock to expire rather than writing past it.
+
 ## [0.3.0]
 
 - A host may declare scopes on top of `read` and `write` (`Configuration`'s `scopes`): each is listed in discovery, granted when a client asks for it, and shown on the consent screen with its sentence. `Scope::currentAllows()` holds a token to one.

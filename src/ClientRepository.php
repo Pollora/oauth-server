@@ -45,6 +45,16 @@ final class ClientRepository
     private const string UNCONNECTED = 'awaiting_first_token';
 
     /**
+     * Key of a stored record naming, as a digest, the address an unconnected client registered from.
+     */
+    private const string ORIGIN = 'registered_from';
+
+    /**
+     * Unconnected clients one address may leave waiting. Registering another replaces its oldest.
+     */
+    private const int MAX_UNCONNECTED_PER_ORIGIN = 10;
+
+    /**
      * Name of the lock that serialises changes to the option.
      */
     private const string LOCK = 'clients';
@@ -74,6 +84,8 @@ final class ClientRepository
      * @param  list<string>  $redirectUris  Exact redirect URIs to accept.
      * @param  string  $authMethod  Token endpoint authentication method.
      * @param  bool  $selfRegistered  Whether this came in through RFC 7591.
+     * @param  string|null  $origin  A digest of the address a self-registration came from, so that one
+     *                               address cannot fill the ceiling with clients that never connect.
      * @return array{client: Client, secret: string} The stored client and its plaintext secret.
      *
      * @throws ClientLimitReachedException When a self-registering client finds the ceiling reached
@@ -84,6 +96,7 @@ final class ClientRepository
         array $redirectUris,
         string $authMethod = 'client_secret_post',
         bool $selfRegistered = false,
+        ?string $origin = null,
     ): array {
         $secret = $authMethod === Client::AUTH_METHOD_NONE ? '' : wp_generate_password(48, false);
 
@@ -100,12 +113,18 @@ final class ClientRepository
         $max = $this->maxSelfRegistered();
 
         $stored = $this->mutate(
-            function (array $clients) use ($client, $selfRegistered, $max): array {
+            function (array $clients) use ($client, $selfRegistered, $max, $origin): array {
+                if ($selfRegistered && $origin !== null) {
+                    $clients = $this->replaceOwnUnconnected($clients, $origin);
+                }
+
                 if ($selfRegistered) {
                     $clients = $this->makeRoom($clients, $max);
                 }
 
-                $clients[$client->id] = $client->toArray() + ($selfRegistered ? [self::UNCONNECTED => true] : []);
+                $clients[$client->id] = $client->toArray()
+                    + ($selfRegistered ? [self::UNCONNECTED => true] : [])
+                    + ($selfRegistered && $origin !== null ? [self::ORIGIN => $origin] : []);
 
                 return $clients;
             },
@@ -240,7 +259,7 @@ final class ClientRepository
         $this->mutate(
             static function (array $clients) use ($clientId, &$marked): array {
                 if (is_array($clients[$clientId] ?? null)) {
-                    unset($clients[$clientId][self::UNCONNECTED]);
+                    unset($clients[$clientId][self::UNCONNECTED], $clients[$clientId][self::ORIGIN]);
                     $marked = true;
                 }
 
@@ -296,6 +315,38 @@ final class ClientRepository
         $max = apply_filters($this->names->maxClientsFilter, self::DEFAULT_MAX_SELF_REGISTERED);
 
         return is_numeric($max) ? max(0, (int) $max) : self::DEFAULT_MAX_SELF_REGISTERED;
+    }
+
+    /**
+     * Keep the clients one address leaves unconnected under the limit, the new one included,
+     * by dropping its oldest. It is never refused: several people can share an address.
+     *
+     * @param  array<string, mixed>  $clients  The stored map.
+     * @param  string  $origin  Digest of the address.
+     * @return array<string, mixed> The map.
+     */
+    private function replaceOwnUnconnected(array $clients, string $origin): array
+    {
+        $own = [];
+
+        foreach ($clients as $id => $record) {
+            if (self::isUnconnected($record) && ($record[self::ORIGIN] ?? null) === $origin) {
+                $own[(string) $id] = (int) ($record['created_at'] ?? 0);
+            }
+        }
+
+        if (count($own) < self::MAX_UNCONNECTED_PER_ORIGIN) {
+            return $clients;
+        }
+
+        $own = array_diff_key($own, $this->tokens->clientsWithLiveTokens());
+        asort($own);
+
+        foreach (array_slice(array_keys($own), 0, count($own) - self::MAX_UNCONNECTED_PER_ORIGIN + 1) as $id) {
+            unset($clients[$id]);
+        }
+
+        return $clients;
     }
 
     /**
